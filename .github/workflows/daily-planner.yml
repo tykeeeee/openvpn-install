@@ -1,0 +1,37 @@
+name: daily-planner tests
+
+on:
+  push:
+    paths: ['daily-planner/**', '.github/workflows/daily-planner.yml']
+  pull_request:
+    paths: ['daily-planner/**', '.github/workflows/daily-planner.yml']
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: daily-planner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: daily-planner/package-lock.json
+      - run: npm ci
+      - name: Unit tests
+        run: npm test
+      - name: Type check and build
+        run: npm run build
+      - name: Database security tests (RLS)
+        run: npm run test:db
+      - name: Install browser for e2e
+        run: npm i -g playwright && playwright install --with-deps chromium
+      - name: End-to-end test (iPhone emulation)
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screens
+          path: daily-planner/e2e/screens
